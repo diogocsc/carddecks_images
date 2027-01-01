@@ -2,24 +2,13 @@
 import hashlib
 import json
 import logging
-import re
-import uuid
 
 from odoo import http
 from odoo.http import request
 
-_logger = logging.getLogger(__name__)
+from ..models.image_upload import ImageUploadError
 
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-# Magic bytes per extension; SVG is text and checked separately.
-_MAGIC = {
-    'jpg': [b'\xff\xd8\xff'], 'jpeg': [b'\xff\xd8\xff'],
-    'png': [b'\x89PNG\r\n\x1a\n'], 'gif': [b'GIF87a', b'GIF89a'],
-    'webp': [b'RIFF'],
-}
-_SVG_FORBIDDEN = re.compile(
-    r'<\s*script|javascript:|\son\w+\s*=|<\s*foreignObject',
-    re.IGNORECASE)
+_logger = logging.getLogger(__name__)
 
 
 def _json(payload, status=200):
@@ -63,79 +52,23 @@ class CardDecksImagesController(http.Controller):
     def upload_image(self, **kwargs):
         """Registered users (Free included) upload an image into
         their own folder of the images repo; returns the proxy URL
-        as JSON for the deck/card editor to fill in."""
+        as JSON for the deck/card editor to fill in. Validation,
+        GitHub commit and DB registry live in register_upload(),
+        shared with the editor forms' multipart Save fallback."""
         lang_en = (request.env.context.get('lang') or '').startswith('en')
-
-        def fail(pt, en, status=400):
-            return _json({'error': en if lang_en else pt}, status=status)
-
         upload = request.httprequest.files.get('image_file')
         if not upload or not upload.filename:
-            return fail('Nenhum ficheiro enviado.',
-                        'No file was sent.')
-        ext = upload.filename.rsplit('.', 1)[-1].lower() \
-            if '.' in upload.filename else ''
-        service = request.env['carddecks.images.github']
-        if ext not in ('jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'):
-            return fail('Formato não suportado (usa JPG, PNG, WebP, '
-                        'GIF ou SVG).',
-                        'Unsupported format (use JPG, PNG, WebP, GIF '
-                        'or SVG).')
-        data = upload.read()
-        if not data or len(data) > MAX_UPLOAD_BYTES:
-            return fail('Imagem demasiado grande (máx. 5 MB).',
-                        'Image too large (max 5 MB).')
-        if ext == 'svg':
-            text = data[:65536].decode('utf-8', 'ignore')
-            if '<svg' not in text.lower() or _SVG_FORBIDDEN.search(text):
-                return fail('SVG inválido ou com conteúdo ativo.',
-                            'Invalid SVG or SVG with active content.')
-        elif not any(data.startswith(m) for m in _MAGIC[ext]) or (
-                ext == 'webp' and data[8:12] != b'WEBP'):
-            return fail('O ficheiro não parece ser uma imagem %s.'
-                        % ext.upper(),
-                        'The file does not look like a %s image.'
-                        % ext.upper())
-        # Quota (Settings -> Card Decks Images; 0 = unlimited),
-        # counted on the DB registry of active uploads.
-        Upload = request.env['carddecks.image.upload'].sudo()
-        max_uploads = int(request.env['ir.config_parameter'].sudo()
-                          .get_param(
-                              'carddecks_images.max_uploads_per_user',
-                              '200') or 0)
-        if max_uploads and Upload.search_count([
-                ('user_id', '=', request.env.user.id),
-                ('state', '=', 'active')]) >= max_uploads:
-            return fail('Atingiste o limite de %d imagens. Apaga '
-                        'algumas em As Minhas Imagens.' % max_uploads,
-                        'You reached the limit of %d images. Delete '
-                        'some in My Images.' % max_uploads, status=403)
-        if not service.is_configured():
-            return fail('Upload de imagens ainda não está configurado.',
-                        'Image upload is not configured yet.', status=503)
-        path = 'users/%d/%s.%s' % (request.env.user.id,
-                                   uuid.uuid4().hex, ext)
+            return _json(
+                {'error': 'No file was sent.' if lang_en
+                 else 'Nenhum ficheiro enviado.'}, status=400)
         try:
-            url = service.upload_bytes(
-                path, data,
-                message='User %d image upload' % request.env.user.id)
-        except Exception:
-            _logger.exception('carddecks_images: upload failed')
-            return fail('Não foi possível guardar a imagem. '
-                        'Tenta outra vez.',
-                        'Could not save the image. Please try again.',
-                        status=502)
-        # DB registry: owner/date/size, so the upload can be listed,
-        # deleted, moderated and counted against the quota even if
-        # the user never saves the deck/card.
-        record = Upload.create({
-            'user_id': request.env.user.id,
-            'path': path,
-            'original_name': upload.filename,
-            'size': len(data),
-            'mimetype': service.content_type(path),
-        })
-        return _json({'url': url, 'id': record.id})
+            record = request.env['carddecks.image.upload'].sudo() \
+                .register_upload(upload.filename, upload.read(),
+                                 user=request.env.user,
+                                 lang_en=lang_en)
+        except ImageUploadError as exc:
+            return _json({'error': str(exc)}, status=exc.status)
+        return _json({'url': record.url, 'id': record.id})
 
     @http.route('/my/images', type='http', auth='user',
                 website=True, methods=['GET'])
