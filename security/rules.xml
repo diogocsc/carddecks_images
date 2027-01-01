@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Internal users only ever see their own uploads; the admin
+         (base.group_system) is not bound by this rule and sees all.
+         Portal users have no ACL: the upload controller creates the
+         record with sudo, scoped to the logged-in user. -->
+    <record id="rule_image_upload_own" model="ir.rule">
+        <field name="name">Image uploads: own only</field>
+        <field name="model_id" ref="model_carddecks_image_upload"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_carddecks_images" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.carddecks.images</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('settings')]" position="inside">
+                <div class="app_settings_block" data-string="Card Decks Images" string="Card Decks Images" data-key="carddecks_images">
+                    <h2>GitHub Images Repository</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane"/>
+                            <div class="o_setting_right_pane">
+                                <label for="carddecks_images_github_token" class="o_form_label">GitHub Token (images)</label>
+                                <field name="carddecks_images_github_token" password="True"/>
+                                <label for="carddecks_images_github_images_repo" class="o_form_label">GitHub Images Repo</label>
+                                <field name="carddecks_images_github_images_repo"/>
+                                <label for="carddecks_images_max_uploads_per_user" class="o_form_label">Max Image Uploads per User (0 = unlimited)</label>
+                                <field name="carddecks_images_max_uploads_per_user"/>
+                                <div class="text-muted">
+                                    The repo may be private: images are served
+                                    through the /rg-images/ proxy with this
+                                    token (Contents read/write on that repo).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

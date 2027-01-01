@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="my_images_page" name="My Images">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <div class="container mt-4 mb-5">
+                    <h1 class="mb-1">
+                        <t t-if="lang_en">My Images</t>
+                        <t t-else="">As Minhas Imagens</t>
+                    </h1>
+                    <p class="text-muted">
+                        <t t-if="lang_en">Images you uploaded for your decks and cards. Deleting one removes the file; decks/cards using it will stop showing it.</t>
+                        <t t-else="">Imagens que enviaste para os teus baralhos e cartas. Apagar remove o ficheiro; baralhos/cartas que a usam deixam de a mostrar.</t>
+                    </p>
+                    <t t-if="not uploads">
+                        <p>
+                            <t t-if="lang_en">No images yet. Upload one from the deck or card editor.</t>
+                            <t t-else="">Ainda não tens imagens. Envia uma a partir do editor de baralho ou de carta.</t>
+                        </p>
+                    </t>
+                    <div class="row g-3">
+                        <t t-foreach="uploads" t-as="upload">
+                            <div class="col-6 col-md-4 col-lg-3">
+                                <div class="card h-100">
+                                    <img t-att-src="upload.url" class="card-img-top"
+                                         style="height:160px;object-fit:cover;"
+                                         t-att-alt="upload.original_name or ''"/>
+                                    <div class="card-body">
+                                        <div class="small text-truncate"
+                                             t-esc="upload.original_name or upload.path"/>
+                                        <div class="small text-muted">
+                                            <span t-esc="upload.create_date"/>
+                                            · <span t-esc="round((upload.size or 0) / 1024)"/> KB
+                                        </div>
+                                        <form t-attf-action="/my/images/#{upload.id}/delete"
+                                              method="post" class="mt-2">
+                                            <input type="hidden" name="csrf_token"
+                                                   t-att-value="request.csrf_token()"/>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <t t-if="lang_en">Delete</t>
+                                                <t t-else="">Apagar</t>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

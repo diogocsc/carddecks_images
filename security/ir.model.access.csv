@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_image_upload_user,image upload own,model_carddecks_image_upload,base.group_user,1,1,0,0
+access_image_upload_admin,image upload admin,model_carddecks_image_upload,base.group_system,1,1,1,1
