@@ -140,3 +140,103 @@ class GithubImages(models.AbstractModel):
     def upload_bytes(self, path, data, message=None):
         return self.upload(path, base64.b64encode(data).decode(),
                            message=message)
+
+    # ---- Repo size alert -------------------------------------------
+    # GitHub recommends repos stay under 5 GB (hard limit ~100 GB).
+    # A daily cron emails the admin once the images repo reaches the
+    # configured size (Settings -> Card Decks Images, default 4 GB),
+    # at most once every 7 days while it stays above, so there is
+    # time to plan a move (e.g. Cloudflare R2) before it hurts.
+
+    def repo_size_gb(self):
+        """Repo size in GB from the GitHub API, or None.
+
+        GitHub reports `size` in KB and caches it, so the value can
+        lag recent uploads; fine for a threshold alert.
+        """
+        if not self._token():
+            return None
+        import requests
+        url = 'https://api.github.com/repos/%s' % self.repo()
+        try:
+            resp = requests.get(url, headers=self._headers(),
+                                timeout=30)
+        except Exception:
+            _logger.exception('carddecks_images: repo size failed')
+            return None
+        if resp.status_code != 200:
+            _logger.warning('carddecks_images: repo size -> HTTP %s',
+                            resp.status_code)
+            return None
+        size_kb = resp.json().get('size')
+        if size_kb is None:
+            return None
+        return size_kb / 1024.0 / 1024.0
+
+    def _alert_recipients(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        email = (ICP.get_param(
+            'carddecks_images.repo_size_alert_email') or '').strip()
+        if email:
+            return [e.strip() for e in email.split(',') if e.strip()]
+        admins = self.env.ref('base.group_system').sudo().users
+        return [u.email for u in admins if u.email]
+
+    def check_repo_size(self, force=False):
+        """Alert if the repo reached the configured size.
+
+        Returns (size_gb, threshold_gb, emailed) or None when the
+        size could not be read. force=True (Settings button) sends
+        even inside the 7-day quiet period.
+        """
+        from datetime import datetime, timedelta
+        ICP = self.env['ir.config_parameter'].sudo()
+        try:
+            threshold = float(ICP.get_param(
+                'carddecks_images.repo_size_alert_gb', '4.0'))
+        except (TypeError, ValueError):
+            threshold = 4.0
+        size_gb = self.repo_size_gb()
+        if size_gb is None:
+            return None
+        _logger.info('carddecks_images: repo %s is %.2f GB '
+                     '(alert at %.2f GB)', self.repo(), size_gb,
+                     threshold)
+        emailed = False
+        if threshold > 0 and size_gb >= threshold:
+            last = ICP.get_param(
+                'carddecks_images.repo_size_alert_last', '')
+            due = force
+            if not due:
+                try:
+                    due = datetime.fromisoformat(last) <= (
+                        datetime.utcnow() - timedelta(days=7))
+                except ValueError:
+                    due = True
+            recipients = self._alert_recipients() if due else []
+            if recipients:
+                self.env['mail.mail'].sudo().create({
+                    'subject': 'Relational Games: images repo '
+                               'reached %.2f GB' % size_gb,
+                    'body_html':
+                        '<p>The GitHub images repository <b>%s</b> '
+                        'is now <b>%.2f GB</b>, at or above the '
+                        '%.2f GB alert configured in Settings '
+                        '&rarr; Card Decks Images.</p>'
+                        '<p>GitHub recommends keeping repositories '
+                        'under 5 GB. Time to plan moving the images '
+                        '(e.g. to Cloudflare R2) before uploads '
+                        'start failing. This alert repeats at most '
+                        'once every 7 days while the repo stays '
+                        'above the limit.</p>'
+                        % (self.repo(), size_gb, threshold),
+                    'email_to': ','.join(recipients),
+                }).send()
+                ICP.set_param(
+                    'carddecks_images.repo_size_alert_last',
+                    datetime.utcnow().isoformat())
+                emailed = True
+        return size_gb, threshold, emailed
+
+    def _cron_check_repo_size(self):
+        self.check_repo_size()

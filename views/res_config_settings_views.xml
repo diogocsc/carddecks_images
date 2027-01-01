@@ -23,6 +23,17 @@
                                     through the /rg-images/ proxy with this
                                     token (Contents read/write on that repo).
                                 </div>
+                                <label for="carddecks_images_repo_size_alert_gb" class="o_form_label">Repo Size Alert (GB, 0 = off)</label>
+                                <field name="carddecks_images_repo_size_alert_gb"/>
+                                <label for="carddecks_images_repo_size_alert_email" class="o_form_label">Repo Size Alert Email (empty = admins)</label>
+                                <field name="carddecks_images_repo_size_alert_email"/>
+                                <div class="text-muted">
+                                    Checked daily. When the repo reaches the
+                                    size above, an email alert is sent (at
+                                    most once every 7 days). GitHub
+                                    recommends keeping repos under 5 GB.
+                                </div>
+                                <button name="action_check_repo_size" type="object" string="Check Repo Size Now" class="btn btn-secondary mt8"/>
                             </div>
                         </div>
                     </div>

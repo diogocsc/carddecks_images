@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Card Decks Images',
-    'version': '16.0.1.0.1',
+    'version': '16.0.1.1.0',
     'author': 'Diogo Cordeiro',
     'summary': 'GitHub image storage: private-repo proxy and user uploads',
     'category': 'Website',
@@ -17,6 +17,7 @@
         'views/res_config_settings_views.xml',
         'views/image_upload_views.xml',
         'views/my_images_templates.xml',
+        'data/repo_size_cron.xml',
     ],
     'assets': {
         'web.assets_frontend': [
