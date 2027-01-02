@@ -50,6 +50,10 @@
         var transparentInput =
             root.querySelector(".rg-draw-transparent");
         var widthInput = root.querySelector(".rg-draw-width");
+        var fontSizeInput =
+            root.querySelector(".rg-draw-font-size");
+        var fontSizeValue =
+            root.querySelector(".rg-draw-font-size-value");
         var canvas = null;
         var tool = "pencil";
         var undoStack = [];
@@ -77,6 +81,18 @@
         function isTransparentFill(fill) {
             return !fill || fill === "transparent"
                 || fill === "rgba(0,0,0,0)";
+        }
+
+        function fontSize() {
+            var size = fontSizeInput
+                ? parseInt(fontSizeInput.value, 10) : 48;
+            return Math.min(160, Math.max(12, size || 48));
+        }
+        function showFontSize(size) {
+            if (fontSizeInput) { fontSizeInput.value = size; }
+            if (fontSizeValue) {
+                fontSizeValue.textContent = size;
+            }
         }
 
         function snapshot() {
@@ -172,6 +188,13 @@
                     transparentInput.checked =
                         isTransparentFill(active.fill);
                 }
+                if (active && active.type === "i-text") {
+                    // Corner-dragging scales the object instead of
+                    // changing fontSize; show the effective size.
+                    showFontSize(Math.round(
+                        (active.fontSize || 48)
+                        * (active.scaleY || 1)));
+                }
             }
             canvas.on("selection:created", syncTransparent);
             canvas.on("selection:updated", syncTransparent);
@@ -186,7 +209,7 @@
                         msg("Texto", "Text"), {
                             left: p.x, top: p.y,
                             fill: colorInput.value,
-                            fontSize: 48,
+                            fontSize: fontSize(),
                             fontFamily: "sans-serif"
                         });
                     canvas.add(text);
@@ -319,6 +342,28 @@
             });
         }
         widthInput.addEventListener("input", applyBrush);
+        if (fontSizeInput) {
+            fontSizeInput.addEventListener("input", function () {
+                var size = fontSize();
+                showFontSize(size);
+                var active = canvas && canvas.getActiveObject();
+                if (active && active.type === "i-text") {
+                    // Set the real font size (and clear any corner
+                    // scaling) so the slider value is what exports.
+                    active.set({
+                        fontSize: size, scaleX: 1, scaleY: 1
+                    });
+                    active.setCoords();
+                    canvas.renderAll();
+                }
+            });
+            fontSizeInput.addEventListener("change", function () {
+                var active = canvas && canvas.getActiveObject();
+                if (active && active.type === "i-text") {
+                    snapshot();
+                }
+            });
+        }
         bgInput.addEventListener("input", function () {
             if (canvas) {
                 canvas.setBackgroundColor(

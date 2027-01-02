@@ -18,7 +18,7 @@
              draw_editor.js after an upgrade (the transparent-fill
              checkbox then renders but does nothing). Bump with
              the module version. -->
-        <link rel="stylesheet" href="/carddecks_images/static/src/css/draw_editor.css?v=16.0.1.2.2"/>
+        <link rel="stylesheet" href="/carddecks_images/static/src/css/draw_editor.css?v=16.0.1.2.3"/>
         <div class="rg-draw-editor mt-2">
             <button type="button" class="btn btn-outline-secondary btn-sm rg-draw-toggle">
                 ✏️ Desenhar imagem / Draw image
@@ -49,6 +49,11 @@
                         Espessura / Width
                         <input type="range" class="rg-draw-width" min="1" max="40" value="5"/>
                     </label>
+                    <label class="rg-draw-label" title="Tamanho do texto novo ou selecionado / Size of new or selected text">
+                        Tamanho da letra / Font size
+                        <input type="range" class="rg-draw-font-size" min="12" max="160" step="1" value="48"/>
+                        <output class="rg-draw-font-size-value">48</output>
+                    </label>
                     <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-undo" title="Anular / Undo">↩</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-delete" title="Apagar selecionado / Delete selected">🗑</button>
                     <button type="button" class="btn btn-sm btn-outline-danger rg-draw-clear">Limpar / Clear</button>
@@ -69,6 +74,6 @@
             </div>
         </div>
         <script src="/carddecks_images/static/src/lib/fabric.min.js"></script>
-        <script src="/carddecks_images/static/src/js/draw_editor.js?v=16.0.1.2.2"></script>
+        <script src="/carddecks_images/static/src/js/draw_editor.js?v=16.0.1.2.3"></script>
     </template>
 </odoo>
