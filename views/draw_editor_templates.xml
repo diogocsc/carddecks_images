@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fabric.js drawing editor, shown BEFORE the image upload
+         zone in the deck-cover and card editors
+         (carddecks_game_premium calls this template; the editor,
+         its assets and the save route live here because this
+         module owns image upload/registry/quota). Saving exports
+         a PNG and POSTs it to /my/images/upload, so the drawing
+         lands in the relationalgames_images repo under
+         users/<uid>/, registered and quota-counted exactly like
+         an uploaded file, and the returned /rg-images/ URL fills
+         the form's url field.
+         Assets are loaded here, not in web.assets_frontend, so
+         the 313 KB Fabric library only loads on editor pages. -->
+    <template id="rg_draw_editor" name="Draw image (Fabric.js)">
+        <link rel="stylesheet" href="/carddecks_images/static/src/css/draw_editor.css"/>
+        <div class="rg-draw-editor mt-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rg-draw-toggle">
+                ✏️ Desenhar imagem / Draw image
+            </button>
+            <div class="rg-draw-panel" hidden="hidden">
+                <div class="rg-draw-toolbar" role="toolbar"
+                     aria-label="Ferramentas de desenho / Drawing tools">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="select" title="Selecionar / Select">↖</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool active" data-tool="pencil" title="Lápis / Pencil">✏️</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="line" title="Linha / Line">╱</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="rect" title="Retângulo / Rectangle">▭</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="circle" title="Círculo / Circle">◯</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="triangle" title="Triângulo / Triangle">△</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-tool" data-tool="text" title="Texto / Text">T</button>
+                    <label class="rg-draw-label">
+                        Cor / Colour
+                        <input type="color" class="rg-draw-color" value="#075f63"/>
+                    </label>
+                    <label class="rg-draw-label">
+                        Fundo / Background
+                        <input type="color" class="rg-draw-bg" value="#ffffff"/>
+                    </label>
+                    <label class="rg-draw-label">
+                        Espessura / Width
+                        <input type="range" class="rg-draw-width" min="1" max="40" value="5"/>
+                    </label>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-undo" title="Anular / Undo">↩</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rg-draw-delete" title="Apagar selecionado / Delete selected">🗑</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger rg-draw-clear">Limpar / Clear</button>
+                </div>
+                <div class="rg-draw-canvas-wrap">
+                    <canvas class="rg-draw-canvas" width="630" height="880"></canvas>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+                    <button type="button" class="btn btn-primary btn-sm rg-draw-save">
+                        Usar este desenho / Use this drawing
+                    </button>
+                    <span class="form-text rg-draw-status"></span>
+                </div>
+                <div class="form-text">
+                    O desenho é guardado como imagem tua (conta para o limite de imagens) e preenche o URL acima; depois guarda o baralho/carta. /
+                    The drawing is saved as one of your images (it counts towards your image limit) and fills in the URL above; then save the deck/card.
+                </div>
+            </div>
+        </div>
+        <script src="/carddecks_images/static/src/lib/fabric.min.js"></script>
+        <script src="/carddecks_images/static/src/js/draw_editor.js"></script>
+    </template>
+</odoo>
