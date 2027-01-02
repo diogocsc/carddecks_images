@@ -34,8 +34,20 @@
     }
 
     function urlInput(root) {
-        var form = root.closest ? root.closest("form") : null;
-        return form ? form.querySelector('input[name="url"]') : null;
+        // The editor is rendered right after the url input, inside
+        // the same container: look there first, then the form,
+        // then the id. (Deck and card editors both use name/id
+        // "url", and nested forms elsewhere on the page can make
+        // closest("form") point at the wrong form.)
+        var box = root.parentElement;
+        var input = box
+            ? box.querySelector('input[name="url"]') : null;
+        if (!input && root.closest) {
+            var form = root.closest("form");
+            input = form
+                ? form.querySelector('input[name="url"]') : null;
+        }
+        return input || document.getElementById("url");
     }
 
     function initEditor(root) {
@@ -60,6 +72,10 @@
         var restoring = false;
         var shapeStart = null;
         var shapeObj = null;
+        // Captured now, before Fabric rewrites the DOM around the
+        // canvas; reused when the upload returns.
+        var targetInput = urlInput(root);
+        var dirty = false;
 
         function setStatus(text) {
             if (status) { status.textContent = text; }
@@ -97,6 +113,7 @@
 
         function snapshot() {
             if (!canvas || restoring) { return; }
+            dirty = true;
             undoStack.push(JSON.stringify(canvas.toJSON()));
             if (undoStack.length > UNDO_LIMIT) {
                 undoStack.shift();
@@ -160,10 +177,13 @@
                     scaleX: scale, scaleY: scale,
                     selectable: false, evented: false
                 });
+                restoring = true;
                 canvas.add(img);
                 canvas.sendToBack(img);
                 canvas.renderAll();
+                restoring = false;
                 snapshot();
+                dirty = false;
             }, {crossOrigin: "anonymous"});
         }
 
@@ -284,6 +304,7 @@
 
             applyBrush();
             snapshot();
+            dirty = false;  // blank canvas is not a drawing yet
             loadExistingImage();
         }
 
@@ -403,6 +424,31 @@
                 snapshot();
             });
 
+        var hostForm = root.closest
+            ? root.closest("form") : null;
+        if (hostForm) {
+            hostForm.addEventListener("submit", function (ev) {
+                if (!dirty || !canvas) { return; }
+                var keep = window.confirm(msg(
+                    "Tens um desenho por guardar. Prime "
+                    + "\u201cUsar este desenho\u201d primeiro "
+                    + "(OK = voltar ao desenho, "
+                    + "Cancelar = guardar sem o desenho).",
+                    "You have an unsaved drawing. Click "
+                    + "\u201cUse this drawing\u201d first "
+                    + "(OK = back to the drawing, "
+                    + "Cancel = save without it)."));
+                if (keep) {
+                    ev.preventDefault();
+                    var saveBtn =
+                        root.querySelector(".rg-draw-save");
+                    if (saveBtn) { saveBtn.focus(); }
+                } else {
+                    dirty = false;
+                }
+            });
+        }
+
         root.querySelector(".rg-draw-save")
             .addEventListener("click", function () {
                 if (!canvas) { return; }
@@ -441,15 +487,21 @@
                     btn.disabled = false;
                     if (result.ok && result.data
                             && result.data.url) {
-                        var input = urlInput(root);
+                        var input = targetInput || urlInput(root);
+                        dirty = false;
                         if (input) {
                             input.value = result.data.url;
                             input.dispatchEvent(new Event(
                                 "change", {bubbles: true}));
+                            input.dispatchEvent(new Event(
+                                "input", {bubbles: true}));
                         }
                         setStatus(msg(
-                            "Desenho guardado. Agora guarda o baralho/carta.",
-                            "Drawing saved. Now save the deck/card."));
+                            "Desenho guardado: ",
+                            "Drawing saved: ")
+                            + result.data.url + msg(
+                            " — agora guarda o baralho/carta.",
+                            " — now save the deck/card."));
                     } else {
                         setStatus(
                             ((result.data && result.data.error)

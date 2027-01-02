@@ -18,7 +18,7 @@
              draw_editor.js after an upgrade (the transparent-fill
              checkbox then renders but does nothing). Bump with
              the module version. -->
-        <link rel="stylesheet" href="/carddecks_images/static/src/css/draw_editor.css?v=16.0.1.2.3"/>
+        <link rel="stylesheet" href="/carddecks_images/static/src/css/draw_editor.css?v=16.0.1.2.4"/>
         <div class="rg-draw-editor mt-2">
             <button type="button" class="btn btn-outline-secondary btn-sm rg-draw-toggle">
                 ✏️ Desenhar imagem / Draw image
@@ -74,6 +74,6 @@
             </div>
         </div>
         <script src="/carddecks_images/static/src/lib/fabric.min.js"></script>
-        <script src="/carddecks_images/static/src/js/draw_editor.js?v=16.0.1.2.3"></script>
+        <script src="/carddecks_images/static/src/js/draw_editor.js?v=16.0.1.2.4"></script>
     </template>
 </odoo>
