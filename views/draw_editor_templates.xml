@@ -36,6 +36,10 @@
                         Fundo / Background
                         <input type="color" class="rg-draw-bg" value="#ffffff"/>
                     </label>
+                    <label class="rg-draw-label" title="Forma só com contorno, interior transparente / Outline only, transparent inside">
+                        <input type="checkbox" class="rg-draw-transparent"/>
+                        Preenchimento transparente / Transparent fill
+                    </label>
                     <label class="rg-draw-label">
                         Espessura / Width
                         <input type="range" class="rg-draw-width" min="1" max="40" value="5"/>

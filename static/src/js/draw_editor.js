@@ -47,6 +47,8 @@
         var status = root.querySelector(".rg-draw-status");
         var colorInput = root.querySelector(".rg-draw-color");
         var bgInput = root.querySelector(".rg-draw-bg");
+        var transparentInput =
+            root.querySelector(".rg-draw-transparent");
         var widthInput = root.querySelector(".rg-draw-width");
         var canvas = null;
         var tool = "pencil";
@@ -57,6 +59,18 @@
 
         function setStatus(text) {
             if (status) { status.textContent = text; }
+        }
+
+        function isShape(obj) {
+            return obj && (obj.type === "rect"
+                || obj.type === "circle"
+                || obj.type === "triangle");
+        }
+        function shapeFill() {
+            // Transparent fill: outline only, the background or
+            // the image underneath shows through the shape.
+            return (transparentInput && transparentInput.checked)
+                ? "transparent" : colorInput.value;
         }
 
         function snapshot() {
@@ -144,6 +158,17 @@
             canvas.on("object:modified", snapshot);
             canvas.on("object:removed", snapshot);
             canvas.on("path:created", snapshot);
+            // Keep the transparent-fill checkbox in sync with the
+            // selected shape, so it shows that shape's real state.
+            function syncTransparent() {
+                var active = canvas.getActiveObject();
+                if (transparentInput && isShape(active)) {
+                    transparentInput.checked =
+                        !active.fill || active.fill === "transparent";
+                }
+            }
+            canvas.on("selection:created", syncTransparent);
+            canvas.on("selection:updated", syncTransparent);
 
             canvas.on("mouse:down", function (opt) {
                 if (tool === "select" || tool === "pencil") {
@@ -168,7 +193,7 @@
                 shapeStart = p;
                 var common = {
                     left: p.x, top: p.y,
-                    fill: colorInput.value,
+                    fill: shapeFill(),
                     stroke: colorInput.value,
                     strokeWidth: parseInt(widthInput.value, 10) || 5,
                     selectable: false, evented: false
@@ -249,11 +274,34 @@
         colorInput.addEventListener("input", function () {
             applyBrush();
             var active = canvas && canvas.getActiveObject();
-            if (active && active.type === "i-text") {
+            if (!active) { return; }
+            if (active.type === "i-text") {
                 active.set("fill", colorInput.value);
-                canvas.renderAll();
+            } else if (isShape(active)) {
+                // Colour is the outline; the inside follows it
+                // only when the fill is not transparent.
+                active.set("stroke", colorInput.value);
+                if (!transparentInput || !transparentInput.checked) {
+                    active.set("fill", colorInput.value);
+                }
+            } else if (active.type === "line"
+                    || active.type === "path") {
+                active.set("stroke", colorInput.value);
+            } else {
+                return;
             }
+            canvas.renderAll();
         });
+        if (transparentInput) {
+            transparentInput.addEventListener("change", function () {
+                var active = canvas && canvas.getActiveObject();
+                if (isShape(active)) {
+                    active.set("fill", shapeFill());
+                    canvas.renderAll();
+                    snapshot();
+                }
+            });
+        }
         widthInput.addEventListener("input", applyBrush);
         bgInput.addEventListener("input", function () {
             if (canvas) {
