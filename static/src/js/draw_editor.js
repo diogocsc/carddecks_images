@@ -69,8 +69,14 @@
         function shapeFill() {
             // Transparent fill: outline only, the background or
             // the image underneath shows through the shape.
+            // rgba(0,0,0,0) rather than the "transparent" keyword:
+            // Fabric/canvas always honour the alpha form.
             return (transparentInput && transparentInput.checked)
-                ? "transparent" : colorInput.value;
+                ? "rgba(0,0,0,0)" : colorInput.value;
+        }
+        function isTransparentFill(fill) {
+            return !fill || fill === "transparent"
+                || fill === "rgba(0,0,0,0)";
         }
 
         function snapshot() {
@@ -164,7 +170,7 @@
                 var active = canvas.getActiveObject();
                 if (transparentInput && isShape(active)) {
                     transparentInput.checked =
-                        !active.fill || active.fill === "transparent";
+                        isTransparentFill(active.fill);
                 }
             }
             canvas.on("selection:created", syncTransparent);
@@ -231,12 +237,22 @@
                 } else {
                     shapeObj.set({width: w, height: h});
                 }
+                // Re-apply on every move: the checkbox state at
+                // draw time decides, nothing may repaint the
+                // inside with the selected colour meanwhile.
+                if (isShape(shapeObj)) {
+                    shapeObj.set("fill", shapeFill());
+                }
                 canvas.renderAll();
             });
 
             canvas.on("mouse:up", function () {
                 if (shapeObj) {
+                    if (isShape(shapeObj)) {
+                        shapeObj.set("fill", shapeFill());
+                    }
                     shapeObj.setCoords();
+                    canvas.renderAll();
                     shapeObj = null;
                     shapeStart = null;
                     snapshot();

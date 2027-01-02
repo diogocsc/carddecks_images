@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Card Decks Images',
-    'version': '16.0.1.2.1',
+    'version': '16.0.1.2.2',
     'author': 'Diogo Cordeiro',
     'summary': 'GitHub image storage: private-repo proxy and user uploads',
     'category': 'Website',
